@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>日程調整</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ヘッダー -->
+    <header class="app-header">
+      <div class="header-left">
+        <h1 id="app-title" class="app-title">日程調整</h1>
+        <span id="sync-badge" class="sync-badge" hidden>同期中</span>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="user-chip-btn" class="user-chip" aria-label="参加者を切り替え・編集">
+          <span id="user-avatar" class="user-avatar">?</span>
+          <span id="user-chip-name" class="user-chip-name">名前を登録</span>
+          <svg class="icon-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/>
+          </svg>
+        </button>
+        <button type="button" id="share-btn" class="btn-share">
+          <svg class="icon-share" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path d="M13 4.5a2.5 2.5 0 11.702 1.737L6.97 9.604a2.518 2.518 0 010 .792l6.733 3.367a2.5 2.5 0 11-.671 1.341l-6.733-3.367a2.5 2.5 0 110-3.474l6.733-3.366A2.52 2.52 0 0113 4.5z"/>
+          </svg>
+          <span>共有</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- モード切替タブ -->
+    <nav class="tab-bar" role="tablist" aria-label="表示切替">
+      <button type="button" id="tab-input" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="input">
+        自分の予定を入力
+      </button>
+      <button type="button" id="tab-overview" class="tab-btn" role="tab" aria-selected="false" data-tab="overview">
+        みんなの日程を見る
+        <span id="participant-count-pill" class="count-pill">0</span>
+      </button>
+    </nav>
+
+    <!-- メインコンテンツ -->
+    <main class="main-content">
+      <!-- 入力ビュー -->
+      <section id="view-input" class="view-panel is-active" aria-labelledby="tab-input">
+        <div class="card calendar-card">
+          <div class="month-nav">
+            <button type="button" id="input-prev-month" class="nav-icon-btn" aria-label="前の月">
+              <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z" clip-rule="evenodd"/>
+              </svg>
+            </button>
+            <div class="month-title-group">
+              <h2 id="input-month-label" class="month-label">2026年11月</h2>
+              <button type="button" id="input-today-btn" class="btn-today">今月</button>
+            </div>
+            <button type="button" id="input-next-month" class="nav-icon-btn" aria-label="次の月">
+              <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clip-rule="evenodd"/>
+              </svg>
+            </button>
+          </div>
+
+          <p class="helper-hint">下のスタンプを選んで、日付をタップして入力（もう一度押すと解除）</p>
+
+          <div class="weekday-row" aria-hidden="true">
+            <span class="weekday is-sun">日</span>
+            <span class="weekday">月</span>
+            <span class="weekday">火</span>
+            <span class="weekday">水</span>
+            <span class="weekday">木</span>
+            <span class="weekday">金</span>
+            <span class="weekday is-sat">土</span>
+          </div>
+          <div id="input-calendar" class="calendar-grid" role="grid" aria-label="予定入力カレンダー"></div>
+        </div>
+
+        <!-- スタンプパレット（下部固定） -->
+        <div class="stamp-dock" role="toolbar" aria-label="予定スタンプ選択">
+          <div class="stamp-dock-inner">
+            <button type="button" class="stamp-btn is-ok is-selected" data-stamp="1" aria-pressed="true">
+              <span class="stamp-symbol">○</span>
+              <span class="stamp-text">大丈夫</span>
+            </button>
+            <button type="button" class="stamp-btn is-try" data-stamp="2" aria-pressed="false">
+              <span class="stamp-symbol">△</span>
+              <span class="stamp-text">頑張れば</span>
+            </button>
+            <button type="button" class="stamp-btn is-unsure" data-stamp="3" aria-pressed="false">
+              <span class="stamp-symbol">？</span>
+              <span class="stamp-text">わからない</span>
+            </button>
+            <button type="button" class="stamp-btn is-ng" data-stamp="4" aria-pressed="false">
+              <span class="stamp-symbol">×</span>
+              <span class="stamp-text">いけない</span>
+            </button>
+            <button type="button" class="stamp-btn is-clear" data-stamp="0" aria-pressed="false">
+              <span class="stamp-symbol">⌫</span>
+              <span class="stamp-text">消す</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- みんなの日程ビュー -->
+      <section id="view-overview" class="view-panel" aria-labelledby="tab-overview" hidden>
+        <!-- 参加者一覧 -->
+        <div class="card section-card">
+          <div class="section-header">
+            <h2 class="section-title">参加メンバー <span id="overview-member-count" class="muted-count">0人</span></h2>
+            <button type="button" id="clear-filter-btn" class="text-btn" hidden>絞り込み解除</button>
+          </div>
+          <p class="helper-hint compact">名前をタップすると、その人の予定をカレンダー上で強調できます</p>
+          <div id="participant-chips" class="participant-chips"></div>
+        </div>
+
+        <!-- おすすめ日程 -->
+        <div class="card section-card">
+          <div class="section-header">
+            <h2 class="section-title">行きやすい日（おすすめ）</h2>
+          </div>
+          <div id="recommendations-list" class="recommendations-list"></div>
+        </div>
+
+        <!-- 共有カレンダー（ヒートマップ） -->
+        <div class="card calendar-card">
+          <div class="month-nav">
+            <button type="button" id="overview-prev-month" class="nav-icon-btn" aria-label="前の月">
+              <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z" clip-rule="evenodd"/>
+              </svg>
+            </button>
+            <div class="month-title-group">
+              <h2 id="overview-month-label" class="month-label">2026年11月</h2>
+              <button type="button" id="overview-today-btn" class="btn-today">今月</button>
+            </div>
+            <button type="button" id="overview-next-month" class="nav-icon-btn" aria-label="次の月">
+              <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clip-rule="evenodd"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="legend-strip">
+            <span class="legend-item"><span class="legend-dot is-all-ok"></span>全員大丈夫</span>
+            <span class="legend-item"><span class="legend-dot is-no-ng"></span>×なし</span>
+            <span class="legend-item"><span class="legend-dot is-has-ng"></span>×あり</span>
+          </div>
+
+          <p class="helper-hint compact">日付をタップすると全員の回答が見られます</p>
+
+          <div class="weekday-row" aria-hidden="true">
+            <span class="weekday is-sun">日</span>
+            <span class="weekday">月</span>
+            <span class="weekday">火</span>
+            <span class="weekday">水</span>
+            <span class="weekday">木</span>
+            <span class="weekday">金</span>
+            <span class="weekday is-sat">土</span>
+          </div>
+          <div id="overview-calendar" class="calendar-grid is-overview" role="grid" aria-label="みんなの日程カレンダー"></div>
+        </div>
+
+        <!-- 日程一覧マトリクス -->
+        <div class="card section-card">
+          <div class="section-header">
+            <h2 class="section-title">入力された日の一覧</h2>
+          </div>
+          <div id="schedule-table-wrap" class="table-wrap"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ユーザー登録・切替モーダル -->
+  <div id="user-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="user-modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="user-modal-title" class="modal-title">まずは名前を登録</h2>
+        <button type="button" id="user-modal-close" class="icon-close-btn" aria-label="閉じる">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="user-modal-desc" class="modal-desc">
+          あなたの名前を入れると、そのままカレンダーに予定を入力できます。
+        </p>
+
+        <!-- 現在の名前の編集セクション（登録済み時） -->
+        <div id="rename-section" class="sub-box" hidden>
+          <label for="rename-input" class="field-label">現在の名前を変更</label>
+          <div class="inline-form">
+            <input type="text" id="rename-input" class="text-input" maxlength="20" placeholder="新しい名前">
+            <button type="button" id="rename-save-btn" class="btn-secondary">変更</button>
+          </div>
+        </div>
+
+        <!-- 新しい参加者として登録 -->
+        <form id="new-user-form" class="new-user-form">
+          <label for="user-name-input" id="new-user-label" class="field-label">あなたの名前</label>
+          <div class="inline-form">
+            <input type="text" id="user-name-input" class="text-input" maxlength="20" placeholder="例: たなか" autocomplete="name" required>
+            <button type="submit" id="user-submit-btn" class="btn-primary">はじめる</button>
+          </div>
+        </form>
+
+        <!-- 既存ユーザーから選択 -->
+        <div id="existing-users-section" class="existing-users-section" hidden>
+          <div class="divider-label"><span>登録済みの名前から選ぶ</span></div>
+          <div id="existing-users-list" class="existing-users-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 日付詳細ボトムシート -->
+  <div id="date-sheet" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="date-sheet-title" hidden>
+    <div class="sheet-card">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <h2 id="date-sheet-title" class="sheet-title">2026年12月5日 (土)</h2>
+        <button type="button" id="date-sheet-close" class="icon-close-btn" aria-label="閉じる">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="quick-edit-box">
+          <div class="quick-edit-label">
+            <span id="quick-edit-who">自分の回答</span>
+          </div>
+          <div id="sheet-quick-buttons" class="quick-btn-row">
+            <button type="button" class="quick-btn is-ok" data-sheet-stamp="1">○ 大丈夫</button>
+            <button type="button" class="quick-btn is-try" data-sheet-stamp="2">△ 頑張れば</button>
+            <button type="button" class="quick-btn is-unsure" data-sheet-stamp="3">？ わからない</button>
+            <button type="button" class="quick-btn is-ng" data-sheet-stamp="4">× いけない</button>
+            <button type="button" class="quick-btn is-clear" data-sheet-stamp="0">消す</button>
+          </div>
+        </div>
+
+        <div id="date-sheet-groups" class="sheet-groups"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 共有モーダル -->
+  <div id="share-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="share-modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="share-modal-title" class="modal-title">みんなに共有する</h2>
+        <button type="button" id="share-modal-close" class="icon-close-btn" aria-label="閉じる">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="share-mode-desc" class="modal-desc">
+          今の画面のURLにみんなの予定がすべて入っています。予定を入れたらリンクをコピーしてLINEなどで送ってください。
+        </p>
+
+        <div class="share-actions">
+          <button type="button" id="copy-link-btn" class="btn-primary btn-block">
+            共有リンクをコピー
+          </button>
+          <button type="button" id="native-share-btn" class="btn-secondary btn-block" hidden>
+            LINEなどで送る
+          </button>
+        </div>
+
+        <div class="url-preview-box">
+          <input type="text" id="share-url-preview" class="url-preview-input" readonly aria-label="共有リンク">
+        </div>
+
+        <div class="merge-section">
+          <div class="divider-label"><span>他の人のリンクを合体（マージ）</span></div>
+          <p class="modal-desc small">
+            複数の人が別々に入力したリンクが届いたときは、下に貼り付けて「合体する」を押すと1つにまとまります。
+          </p>
+          <textarea id="merge-input" class="merge-textarea" rows="2" placeholder="相手の共有リンク（https://...）を貼り付け"></textarea>
+          <button type="button" id="merge-btn" class="btn-secondary btn-block">予定を合体する</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
