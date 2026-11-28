@@ -1112,6 +1112,10 @@ textarea {
   background: var(--border);
 }
 
+.existing-users-section {
+  margin-bottom: 12px;
+}
+
 .existing-users-list {
   display: flex;
   flex-direction: column;
@@ -1130,6 +1134,7 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding: 8px 12px;
   background: var(--bg-page);
   border: 1px solid var(--border);
@@ -1145,10 +1150,36 @@ textarea {
   color: var(--accent);
 }
 
+.existing-user-btn.is-saved-profile {
+  background: var(--bg-surface);
+  border-style: dashed;
+}
+
+.existing-user-name-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.user-last-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+  font-size: 0.7rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
 .existing-user-meta {
   font-size: 0.76rem;
   color: var(--text-secondary);
   font-weight: 500;
+  flex-shrink: 0;
 }
 
 .btn-delete-user {

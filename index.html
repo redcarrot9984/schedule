@@ -199,6 +199,13 @@
           </div>
         </div>
 
+        <!-- 既存ユーザーから選択 -->
+        <div id="existing-users-section" class="existing-users-section" hidden>
+          <div id="existing-users-label" class="field-label">登録済みの名前から選ぶ</div>
+          <div id="existing-users-list" class="existing-users-list"></div>
+          <div id="new-user-divider" class="divider-label" hidden><span>または新しい名前を登録</span></div>
+        </div>
+
         <!-- 新しい参加者として登録 -->
         <form id="new-user-form" class="new-user-form">
           <label for="user-name-input" id="new-user-label" class="field-label">あなたの名前</label>
@@ -207,12 +214,6 @@
             <button type="submit" id="user-submit-btn" class="btn-primary">はじめる</button>
           </div>
         </form>
-
-        <!-- 既存ユーザーから選択 -->
-        <div id="existing-users-section" class="existing-users-section" hidden>
-          <div class="divider-label"><span>登録済みの名前から選ぶ</span></div>
-          <div id="existing-users-list" class="existing-users-list"></div>
-        </div>
       </div>
     </div>
   </div>

@@ -16,6 +16,7 @@
   const WEEKDAYS_JA = ["日", "月", "火", "水", "木", "金", "土"];
   const STORAGE_STATE_KEY = "schedule_app_state_v1";
   const STORAGE_USER_ID_KEY = "schedule_app_current_user_v1";
+  const STORAGE_KNOWN_NAMES_KEY = "schedule_app_known_names_v1";
   const STATE_VERSION = 1;
 
   // =========================================================
@@ -473,7 +474,9 @@
       dom.userNameInput = document.getElementById("user-name-input");
       dom.userSubmitBtn = document.getElementById("user-submit-btn");
       dom.existingUsersSection = document.getElementById("existing-users-section");
+      dom.existingUsersLabel = document.getElementById("existing-users-label");
       dom.existingUsersList = document.getElementById("existing-users-list");
+      dom.newUserDivider = document.getElementById("new-user-divider");
 
       dom.dateSheet = document.getElementById("date-sheet");
       dom.dateSheetTitle = document.getElementById("date-sheet-title");
@@ -509,6 +512,50 @@
       state.toastTimer = setTimeout(() => {
         dom.toast.hidden = true;
       }, 2400);
+    }
+
+    function loadKnownNames() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KNOWN_NAMES_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        const seen = new Set();
+        const names = [];
+        for (const item of parsed) {
+          if (typeof item !== "string") continue;
+          const clean = item.trim().slice(0, 20);
+          if (!clean || seen.has(clean)) continue;
+          seen.add(clean);
+          names.push(clean);
+        }
+        return names.slice(0, 10);
+      } catch (_err) {
+        return [];
+      }
+    }
+
+    function saveKnownNames(names) {
+      try {
+        localStorage.setItem(STORAGE_KNOWN_NAMES_KEY, JSON.stringify(names.slice(0, 10)));
+      } catch (_err) {
+        // プライベートブラウズ等で失敗しても続行
+      }
+    }
+
+    function rememberKnownName(rawName) {
+      const clean = typeof rawName === "string" ? rawName.trim().slice(0, 20) : "";
+      if (!clean) return;
+      const current = loadKnownNames().filter((n) => n !== clean);
+      current.unshift(clean);
+      saveKnownNames(current);
+    }
+
+    function forgetKnownName(rawName) {
+      const clean = typeof rawName === "string" ? rawName.trim().slice(0, 20) : "";
+      if (!clean) return;
+      const filtered = loadKnownNames().filter((n) => n !== clean);
+      saveKnownNames(filtered);
     }
 
     function saveLocalBackup() {
@@ -644,6 +691,10 @@
 
       if (savedUserId && state.users.some((u) => u.id === savedUserId)) {
         state.currentUserId = savedUserId;
+        const currentUser = getCurrentUser();
+        if (currentUser) {
+          rememberKnownName(currentUser.name);
+        }
       } else {
         state.currentUserId = null;
       }
@@ -1105,11 +1156,18 @@
     // モーダル & ボトムシート
     // =========================================================
 
-    function openUserModal(isForced) {
+    function openUserModal(isStartup) {
       const me = getCurrentUser();
-      const hasUsers = state.users.length > 0;
+      const totalChoices = renderExistingUsersList();
 
-      if (me) {
+      if (isStartup && totalChoices > 0) {
+        dom.userModalTitle.textContent = "だれとして使いますか？";
+        dom.userModalDesc.textContent =
+          "名前を選ぶとそのまま予定の入力・確認ができます。";
+        dom.renameSection.hidden = true;
+        dom.newUserLabel.textContent = "新しい名前で登録";
+        dom.userSubmitBtn.textContent = "はじめる";
+      } else if (me) {
         dom.userModalTitle.textContent = "参加者の切替・名前変更";
         dom.userModalDesc.textContent =
           "別の人として新しく予定を入れるか、登録済みの名前に切り替えられます。";
@@ -1119,7 +1177,7 @@
         dom.userSubmitBtn.textContent = "追加";
       } else {
         dom.userModalTitle.textContent = "まずは名前を登録";
-        dom.userModalDesc.textContent = hasUsers
+        dom.userModalDesc.textContent = totalChoices > 0
           ? "あなたの名前を入力するか、すでに登録されている名前を選んでください。"
           : "あなたの名前を入れると、そのままカレンダーに予定を入力できます。";
         dom.renameSection.hidden = true;
@@ -1127,54 +1185,79 @@
         dom.userSubmitBtn.textContent = "はじめる";
       }
 
-      dom.userModalClose.hidden = Boolean(isForced && !me && !hasUsers);
+      dom.userModalClose.hidden = Boolean(isStartup && !me && totalChoices === 0);
       dom.userNameInput.value = "";
-      renderExistingUsersList();
       dom.userModal.hidden = false;
       setTimeout(() => {
-        if (!me) dom.userNameInput.focus();
+        if (!me && totalChoices === 0) dom.userNameInput.focus();
       }, 40);
     }
 
     function closeUserModal() {
-      if (!getCurrentUser() && state.users.length === 0) {
+      if (!getCurrentUser() && state.users.length === 0 && loadKnownNames().length === 0) {
         return;
       }
       dom.userModal.hidden = true;
     }
 
     function renderExistingUsersList() {
-      if (state.users.length === 0) {
+      const existingNames = new Set(state.users.map((u) => u.name.trim()));
+      const extraKnownNames = loadKnownNames().filter(
+        (name) => !existingNames.has(name.trim())
+      );
+      const totalChoices = state.users.length + extraKnownNames.length;
+
+      if (totalChoices === 0) {
         dom.existingUsersSection.hidden = true;
+        dom.newUserDivider.hidden = true;
         dom.existingUsersList.replaceChildren();
-        return;
+        return 0;
       }
 
       dom.existingUsersSection.hidden = false;
+      dom.newUserDivider.hidden = false;
+
+      const orderedUsers = [...state.users].sort((a, b) => {
+        if (a.id === state.currentUserId) return -1;
+        if (b.id === state.currentUserId) return 1;
+        return 0;
+      });
+
       const frag = document.createDocumentFragment();
 
-      for (const user of state.users) {
+      for (const user of orderedUsers) {
         const row = document.createElement("div");
         row.className = "existing-user-row";
 
+        const isCurrent = user.id === state.currentUserId;
         const selectBtn = document.createElement("button");
         selectBtn.type = "button";
         selectBtn.className = "existing-user-btn";
-        if (user.id === state.currentUserId) {
+        if (isCurrent) {
           selectBtn.classList.add("is-current");
         }
         selectBtn.dataset.selectUserId = user.id;
 
+        const nameWrap = document.createElement("span");
+        nameWrap.className = "existing-user-name-wrap";
+
         const nameSpan = document.createElement("span");
         nameSpan.textContent = user.name;
+        nameWrap.appendChild(nameSpan);
+
+        if (isCurrent) {
+          const lastBadge = document.createElement("span");
+          lastBadge.className = "user-last-badge";
+          lastBadge.textContent = "前回";
+          nameWrap.appendChild(lastBadge);
+        }
 
         const metaSpan = document.createElement("span");
         metaSpan.className = "existing-user-meta";
         const count = Object.keys(user.dates || {}).length;
-        metaSpan.textContent =
-          user.id === state.currentUserId ? `選択中 (${count}日)` : `${count}日入力`;
+        metaSpan.textContent = isCurrent ? `選択中 (${count}日)` : `${count}日入力`;
 
-        selectBtn.appendChild(nameSpan);
+        selectBtn.appendChild(nameWrap);
         selectBtn.appendChild(metaSpan);
 
         const delBtn = document.createElement("button");
@@ -1189,7 +1272,34 @@
         frag.appendChild(row);
       }
 
+      for (const savedName of extraKnownNames) {
+        const row = document.createElement("div");
+        row.className = "existing-user-row";
+
+        const selectBtn = document.createElement("button");
+        selectBtn.type = "button";
+        selectBtn.className = "existing-user-btn is-saved-profile";
+        selectBtn.dataset.quickRegisterName = savedName;
+
+        const nameWrap = document.createElement("span");
+        nameWrap.className = "existing-user-name-wrap";
+
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = savedName;
+        nameWrap.appendChild(nameSpan);
+
+        const metaSpan = document.createElement("span");
+        metaSpan.className = "existing-user-meta";
+        metaSpan.textContent = "以前登録した名前";
+
+        selectBtn.appendChild(nameWrap);
+        selectBtn.appendChild(metaSpan);
+        row.appendChild(selectBtn);
+        frag.appendChild(row);
+      }
+
       dom.existingUsersList.replaceChildren(frag);
+      return totalChoices;
     }
 
     function registerNewUser(rawName) {
@@ -1198,6 +1308,8 @@
         showToast("名前を入力してください");
         return;
       }
+
+      rememberKnownName(name);
 
       const duplicate = state.users.find((u) => u.name.trim() === name);
       if (duplicate) {
@@ -1233,6 +1345,7 @@
       }
       me.name = nextName;
       me.updatedAt = Date.now();
+      rememberKnownName(nextName);
       renderAll();
       renderExistingUsersList();
       persistState();
@@ -1245,6 +1358,7 @@
       if (!global.confirm(`「${target.name}」さんの予定データを削除しますか？`)) {
         return;
       }
+      forgetKnownName(target.name);
       state.users = state.users.filter((u) => u.id !== userId);
       if (state.currentUserId === userId) {
         state.currentUserId = state.users[0] ? state.users[0].id : null;
@@ -1491,11 +1605,19 @@
         const selectBtn = event.target.closest("[data-select-user-id]");
         if (selectBtn) {
           state.currentUserId = selectBtn.dataset.selectUserId;
+          const me = getCurrentUser();
+          if (me) {
+            rememberKnownName(me.name);
+          }
           saveLocalBackup();
           dom.userModal.hidden = true;
           renderAll();
-          const me = getCurrentUser();
           if (me) showToast(`${me.name} さんに切り替えました`);
+          return;
+        }
+        const quickBtn = event.target.closest("[data-quick-register-name]");
+        if (quickBtn) {
+          registerNewUser(quickBtn.dataset.quickRegisterName);
           return;
         }
         const delBtn = event.target.closest("[data-delete-user-id]");
@@ -1560,9 +1682,7 @@
       bindEvents();
       await loadInitialState();
       renderAll();
-      if (!getCurrentUser()) {
-        openUserModal(true);
-      }
+      openUserModal(true);
     }
 
     if (document.readyState === "loading") {
